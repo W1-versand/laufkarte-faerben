@@ -101,10 +101,12 @@
   <!-- ========== EINRICHTUNG ========== -->
   <section id="s-setup" class="seite">
     <h2>⚙ Verbindung einrichten</h2>
-    <div class="hinweis info">Einmalig pro Gerät: App-Adresse (Link aus Apps Script, endet auf <b>/exec</b>) und Zugangscode eintragen.</div>
+    <div class="hinweis info">Einmalig pro Gerät: Bitte den <b>Zugangscode</b> eingeben.</div>
     <div class="karte">
-      <div class="feld"><label>App-Adresse</label><input id="cfgApi" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></div>
-      <div class="feld"><label>Zugangscode</label><input id="cfgCode" autocomplete="off" style="text-transform:uppercase"></div>
+      <div class="feld"><label>Zugangscode</label><input id="cfgCode" autocomplete="off" style="text-transform:uppercase"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();setupSpeichern();}"></div>
+      <details><summary style="cursor:pointer;color:#555">Erweitert: App-Adresse</summary>
+        <div class="feld"><input id="cfgApi" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></div></details>
     </div>
     <div id="setupFehler"></div>
     <button class="btn gruen" onclick="setupSpeichern()">✔ Speichern und testen</button>
@@ -194,7 +196,9 @@
   function speicherSetzen(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
   // ---- Verbindung (App-Adresse + Zugangscode werden auf dem Gerät gespeichert)
-  var CFG = { api: speicherLesen('apiUrl'), code: speicherLesen('apiCode') };
+  // Feste App-Adresse (Apps Script, Bereitstellung "Version 5")
+  var STANDARD_API = 'https://script.google.com/macros/s/AKfycbwvHC_dr8nZQJCxf3AMsDpkmcOWOamzaYIIUUZ0oXVie4uSwC5BIIDJl39-0fv9pnO7/exec';
+  var CFG = { api: speicherLesen('apiUrl') || STANDARD_API, code: speicherLesen('apiCode') };
   (function linkEinstellungen() {
     // Einrichtungs-Link: …/index.html?api=…&code=…
     try {
@@ -285,7 +289,7 @@
   // ---------------------------------------------------------------
   function zeigeSetup() {
     el('cfgApi').value = CFG.api || ''; el('cfgCode').value = CFG.code || ''; el('setupFehler').innerHTML = '';
-    el('setupZurueck').style.display = CFG.api ? '' : 'none';
+    el('setupZurueck').style.display = CFG.code ? '' : 'none';
     zeigeSeite('s-setup');
   }
   function setupSpeichern() {
@@ -301,7 +305,7 @@
     }).catch(function (e) { laden(false); CFG.api = alt.api; CFG.code = alt.code; fehler('setupFehler', e); });
   }
   function startLaden() {
-    if (!CFG.api || !CFG.code) { zeigeSetup(); return; }
+    if (!CFG.api || !CFG.code) { zeigeSetup(); setTimeout(function () { el('cfgCode').focus(); }, 150); return; }
     laden(true, 'Lade …');
     rufe('getStart').then(function (d) {
       laden(false);
